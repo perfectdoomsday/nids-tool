@@ -51,8 +51,7 @@ class ModelTrainer:
 
 
 
-    
-    def train_model(self,x_train,y_train,x_test,y_test):
+    def train_model(self, x_train, y_train, x_test, y_test):
         try:
             models = {
                 "Random Forest": RandomForestClassifier(verbose=1),
@@ -61,83 +60,116 @@ class ModelTrainer:
                 "Logistic Regression": LogisticRegression(verbose=1),
                 "AdaBoost": AdaBoostClassifier(),
             }
-            params={
-            "Decision Tree": {
-                'criterion':['gini', 'entropy', 'log_loss'],
-                # 'splitter':['best','random'],
-                # 'max_features':['sqrt','log2'],
-            },
-            "Random Forest":{
-                'criterion':['gini', 'entropy', 'log_loss'],
-                
-                'max_features':['sqrt','log2',None],
-                'n_estimators': [8,16,32,128,256]
-            },
-            "Gradient Boosting":{
-                # 'loss':['log_loss', 'exponential'],
-                'learning_rate':[.1,.01,.05,.001],
-                'subsample':[0.6,0.7,0.75,0.85,0.9],
-                # 'criterion':['squared_error', 'friedman_mse'],
-                # 'max_features':['auto','sqrt','log2'],
-                'n_estimators': [8,16,32,64,128,256]
-            },
-            "Logistic Regression":{},
-            "AdaBoost":{
-                'learning_rate':[.1,.01,.001],
-                'n_estimators': [8,16,32,64,128,256]
-            }    
-            } 
 
-            model_report : dict = evaluate_models(X_train=x_train,y_train=y_train,X_test=x_test,y_test=y_test,models=models,param=params)
+            params = {
+                "Decision Tree": {
+                    'criterion': ['gini', 'entropy', 'log_loss'],
+                },
+                "Random Forest": {
+                    'criterion': ['gini', 'entropy', 'log_loss'],
+                    'max_features': ['sqrt', 'log2', None],
+                    'n_estimators': [8, 16, 32, 128, 256]
+                },
+                "Gradient Boosting": {
+                    'learning_rate': [.1, .01, .05, .001],
+                    'subsample': [0.6, 0.7, 0.75, 0.85, 0.9],
+                    'n_estimators': [8, 16, 32, 64, 128, 256]
+                },
+                "Logistic Regression": {},
+                "AdaBoost": {
+                    'learning_rate': [.1, .01, .001],
+                    'n_estimators': [8, 16, 32, 64, 128, 256]
+                }
+            }
 
+            # Evaluate all models
+            model_report = evaluate_models(
+                X_train=x_train,
+                y_train=y_train,
+                X_test=x_test,
+                y_test=y_test,
+                models=models,
+                param=params
+            )
 
-            ## To get best model score from dict
-            best_model_score = max(sorted(model_report.values()))
-
-        ## To get best model name from dict
+            # Find best model
+            best_model_score = max(model_report.values())
 
             best_model_name = list(model_report.keys())[
-            list(model_report.values()).index(best_model_score)  ]
+                list(model_report.values()).index(best_model_score)
+            ]
+
             best_model = models[best_model_name]
-            y_train_pred=best_model.predict(x_train)
-            y_test_pred=best_model.predict(x_test)
 
+            # Predictions
+            y_train_pred = best_model.predict(x_train)
+            y_test_pred = best_model.predict(x_test)
 
-            classification_train_metric=get_classification_score(y_true=y_train,y_pred=y_train_pred)
+            # Classification metrics
+            classification_train_metric = get_classification_score(
+                y_true=y_train,
+                y_pred=y_train_pred
+            )
 
+            classification_test_metric = get_classification_score(
+                y_true=y_test,
+                y_pred=y_test_pred
+            )
 
-            ## Tracking with the ML-Flow
-            self.track_mlflow(best_model,classification_train_metric),
+            # MLflow tracking
+            self.track_mlflow(
+                best_model,
+                classification_test_metric
+            )
 
-            self.track_mlflow(best_model,classification_test_metric)
+            # Load preprocessor
+            preprocessor = load_object(
+                file_path=self.data_transformation_artifact.transformed_object_file_path
+            )
 
+            # Create model directory
+            model_dir_path = os.path.dirname(
+                self.model_trainer_config.trained_model_file_path
+            )
 
-           
-        
-            preprocessor = load_object(file_path=self.data_transformation_artifact.transformed_object_file_path)
-            
-            model_dir_path = os.path.dirname(self.model_trainer_config.trained_model_file_path)
-            os.makedirs(model_dir_path,exist_ok=True)
+            os.makedirs(model_dir_path, exist_ok=True)
 
-            classification_test_metric=get_classification_score(y_true=y_test,y_pred=y_test_pred)
+            # Create Network Model
+            network_model = NetworkModel(
+                preprocessor=preprocessor,
+                model=best_model
+            )
 
+            # Save trained model
+            save_object(
+                self.model_trainer_config.trained_model_file_path,
+                obj=network_model
+            )
 
-            Network_Model=NetworkModel(preprocessor=preprocessor,model=best_model)
-            save_object(self.model_trainer_config.trained_model_file_path,obj=NetworkModel)
-             #model pusher
-            save_object("final_model/model.pkl",best_model)
-        
+            # Save model for model pusher
+            save_object(
+                "final_model/model.pkl",
+                best_model
+            )
 
-        ## Model Trainer Artifact
-            model_trainer_artifact=ModelTrainerArtifact(trained_model_file_path=self.model_trainer_config.trained_model_file_path,
-                             train_metric_artifact=classification_train_metric,
-                             test_metric_artifact=classification_test_metric
-                             )
-            logging.info(f"Model trainer artifact: {model_trainer_artifact}")
+            # Model Trainer Artifact
+            model_trainer_artifact = ModelTrainerArtifact(
+                trained_model_file_path=self.model_trainer_config.trained_model_file_path,
+                train_metric_artifact=classification_train_metric,
+                test_metric_artifact=classification_test_metric
+            )
+
+            logging.info(
+                f"Model trainer artifact: {model_trainer_artifact}"
+            )
+
             return model_trainer_artifact
 
         except Exception as e:
-            raise NetworkSecurityException(e,sys)
+            raise NetworkSecurityException(e, sys)
+
+    
+    
 
     def initiate_model_trainer(self)->ModelTrainerArtifact:
         try:
