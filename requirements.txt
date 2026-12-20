@@ -1,6 +1,6 @@
 # Tested API surface is kept within these major-version ranges.
 # Install on Python 3.11 or 3.12.
-
+dagshub>=0.5,<1.0
 numpy>=1.26,<2.3
 pandas>=2.2,<3.0
 scipy>=1.12,<2.0

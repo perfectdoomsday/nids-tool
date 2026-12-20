@@ -31,8 +31,8 @@ class DataTransformation:
             raise NetworkSecurityException(e,sys)
         
 
-    def get_data_trainsformer_object(cls)->Pipeline:
-        logging.info('Entered get_data_trainsformer_object method of transformer class ')
+    def get_data_transformer_object(cls)->Pipeline:
+        logging.info('Entered get_data_transformer_object method of transformer class ')
         try:
             imputer:KNNImputer =  KNNImputer(**DATA_TRANSFORMATION_IMPUTER_PARAMS)
             logging.info(f'Initialize KNN imputer with params { DATA_TRANSFORMATION_IMPUTER_PARAMS }')
@@ -48,7 +48,7 @@ class DataTransformation:
             raise NetworkSecurityException(e,sys)
     
     def initiate_data_transformation(self)->DataTransformationArtifact:
-        logging.info('Entered the data transforamtion method of data transformation class')
+        logging.info('Entered the data transformation method of data transformation class')
         try:
             logging.info('starting the data transformation')
             train_df = DataTransformation.read_data(self.data_validation_artifact.valid_train_path)
@@ -65,16 +65,16 @@ class DataTransformation:
             target_feature_test_df = test_df[TARGET_COLUMN]
             target_feature_test_df = target_feature_test_df.replace(-1,0)
 
-            preprocessor_object = self.get_data_trainsformer_object()
+            preprocessor_object = self.get_data_transformer_object()
             transformed_input_feature_train = preprocessor_object.fit_transform(input_feature_train_df)
             transformed_input_feature_test = preprocessor_object.fit_transform(input_feature_test_df)
 
-            train_arry = np.c_[ transformed_input_feature_train,np.array(target_feature_train_df)  ]
-            test_arry = np.c_[ transformed_input_feature_test,np.array(target_feature_test_df)  ]
+            train_array = np.c_[ transformed_input_feature_train,np.array(target_feature_train_df)  ]
+            test_array = np.c_[ transformed_input_feature_test,np.array(target_feature_test_df)  ]
 
 
-            save_numpy_array_data(self.data_transformation_config.transformed_train_file_path,array=train_arry)
-            save_numpy_array_data(self.data_transformation_config.transformed_test_file_path,array=test_arry )
+            save_numpy_array_data(self.data_transformation_config.transformed_train_file_path,array=train_array)
+            save_numpy_array_data(self.data_transformation_config.transformed_test_file_path,array=test_array )
             save_object(self.data_transformation_config.transformed_object_file_path,preprocessor_object)
 
 

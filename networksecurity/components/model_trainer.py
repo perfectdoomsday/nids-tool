@@ -29,7 +29,7 @@ from sklearn.ensemble import (
 )
 
 import dagshub
-dagshub.init(repo_owner='viraj-gavade', repo_name='Network-Security-Machine-Learning-Project', mlflow=True)
+dagshub.init(repo_owner='perfectdoomsday', repo_name='Network-Security-Machine-Learning-Project', mlflow=True)
 
 class ModelTrainer:
     def __init__(self,model_trainer_config:ModelTrainerConfig,data_transformation_artifact:DataTransformationArtifact):
@@ -106,10 +106,10 @@ class ModelTrainer:
             classification_train_metric=get_classification_score(y_true=y_train,y_pred=y_train_pred)
 
 
-            # ## Tracking with the ML-Flow
-            # self.track_mlflow(best_model,classification_train_metric)
+            ## Tracking with the ML-Flow
+            self.track_mlflow(best_model,classification_train_metric),
 
-            # self.track_mlflow(best_model,classification_test_metric)
+            self.track_mlflow(best_model,classification_test_metric)
 
 
            
