@@ -29,7 +29,7 @@ from sklearn.ensemble import (
 )
 
 import dagshub
-dagshub.init(repo_owner='perfectdoomsday', repo_name='Network-Security-Machine-Learning-Project', mlflow=True)
+dagshub.init(repo_owner='perfectdoomsday', repo_name='nids-tool', mlflow=True)
 
 class ModelTrainer:
     def __init__(self,model_trainer_config:ModelTrainerConfig,data_transformation_artifact:DataTransformationArtifact):
