@@ -25,7 +25,7 @@ from networksecurity.entity.artifact_entity import (
 )
 
 from networksecurity.constants.training_pipeline import TRAINING_BUCKET_NAME
-# from networksecurity.cloud.s3_syncer import S3Sync
+from networksecurity.cloud.s3_syncer import S3Sync
 from networksecurity.constants.training_pipeline import SAVED_MODEL_DIR
 import sys
 
@@ -88,7 +88,7 @@ class TrainingPipeline:
             raise NetworkSecurityException(e, sys)
 
    
-         ## local artifact is going to s3 bucket    
+    ## local artifact is going to s3 bucket    
     def sync_artifact_dir_to_s3(self):
         logging.info('Entered the sync_artifact_dir_to_s3')
         try:

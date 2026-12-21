@@ -351,13 +351,46 @@ This project is a local development and portfolio-grade MLOps implementation, no
 
 Before deployment in an enterprise environment:
 
-- Put the API and dashboards behind TLS, authentication/SSO, authorisation and rate limiting. The local admin-token header is a demonstration control, not a complete identity system.
+- Put the API and dashboards behind TLS, authentication/SSO, authorization and rate limiting. The local admin-token header is a demonstration control, not a complete identity system.
 - Rotate all secrets; use a secret manager rather than plain environment files in production.
 - Restrict upload size, file type, request size, network exposure and filesystem permissions. Keep raw traffic under approved retention and privacy policies.
 - Run containers as non-root, scan images/dependencies, pin and verify a tested lockfile, and use approved base images.
 - Secure PostgreSQL, MLflow, Prefect, model artifacts and DVC remotes. Do not expose their administrative interfaces publicly.
 - Add capture-day/time-based holdout tests, calibration, threshold analysis, adversarial validation, explainability, drift baselines and a representative operational validation set before relying on model decisions.
 - Keep a human review path for high-impact actions. Model predictions should not automatically block or quarantine production traffic without a separately engineered and validated enforcement layer.
+
+### AWS Deployment
+#### S3 Bucket
+
+- Go AWS Console -> Create new IAM User (user_name)
+- Attach policies -> AdministratorAccess (for this project).
+- (user_name) -> Security Credentials pane -> Create Access Key -> CLI -> Create key.
+- In project root terminal -> `aws configure` -> Paste access key ID and secret access key.
+- Create an S3 bucket (Same name as in code) : Search `S3` -> Click `Create`
+- Choose `AWS Region`, `Bucket Type (General purpose) `, `Bucket name`  
+(All configs are in `networksecurity/constant/training_pipeline/__init__.py`)
+- Run `uvicorn app:app --reload` in terminal.
+
+#### EC2 Instance
+- Create ECR repo
+- Copy the URI of created repo
+- In Github > Actions > New workflow > Search ECR or EC2
+- Settings > Secrets and Variables > Actions > New Repo secret
+- Add following secrets:
+```bash
+AWS_ACCESS_KEY_ID
+AWS_SECRET_ACCESS_KEY
+AWS_REGION
+AWS_ECR_LOGIN_URI
+ECR_REPOSITORY_NAME
+```
+- In AWS Console > New EC2 Instance > Name> Type (cpu etc.)
+- Create key pair > Launch Instance > Connect using EC2 Instance
+Security > Edit Inbound rules > Add rule:  
+Type: Custom TCP  
+Port Range: 8080  
+Source: Anywhere  
+- Save rule
 
 ## 12. Further documentation
 

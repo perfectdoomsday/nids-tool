@@ -26,7 +26,7 @@ from networksecurity.entity.artifact_entity import (
 )
 
 from networksecurity.constants.training_pipeline import TRAINING_BUCKET_NAME
-# from network_security.cloud.s3_syncer import S3Sync
+from networksecurity.cloud.s3_syncer import S3Sync
 from networksecurity.constants.training_pipeline import SAVED_MODEL_DIR
 import sys
 
@@ -51,9 +51,9 @@ class TrainingPipeline:
         try:
             data_validation_config = DataValidationConfig(training_pipeline_config=self.training_pipeline_config)
             data_validation = DataValidation(data_ingestion_artifact=data_ingestion_artifact,data_validation_config=data_validation_config)
-            data_validation_artifcat = data_validation.initiate_data_validation()
+            data_validation_artifact = data_validation.initiate_data_validation()
             logging.info('Data validation initiated successfully!')
-            return data_validation_artifcat
+            return data_validation_artifact
         except Exception as e:
             raise NetworkSecurityException(e,sys)
         
@@ -94,8 +94,8 @@ class TrainingPipeline:
         try:
             data_ingestion_artifact = self.start_data_ingestion()
             data_validation_artifact = self.start_data_validation(data_ingestion_artifact=data_ingestion_artifact)
-            data_transfromation_artifcat = self.start_data_transformation(data_validation_artifact=data_validation_artifact)
-            model_trainer_artifact = self.start_model_trainer(data_transformation_artifact=data_transfromation_artifcat)
+            data_transformation_artifact = self.start_data_transformation(data_validation_artifact=data_validation_artifact)
+            model_trainer_artifact = self.start_model_trainer(data_transformation_artifact=data_transformation_artifact)
             return model_trainer_artifact
         except Exception as e:
             raise NetworkSecurityException(e,sys)
