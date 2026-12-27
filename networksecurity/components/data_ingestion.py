@@ -2,6 +2,7 @@ import pymongo.mongo_client
 from networksecurity.exception.exception import NetworkSecurityException
 from networksecurity.logging.logger import logging
 from networksecurity.entity.artifact_entity import DataIngestionArtifact
+from networksecurity.constants.training_pipeline import TARGET_COLUMN
 
 # Configuration of the data ingestion config
 from networksecurity.entity.config_entity import DataIngestionConfig
@@ -88,11 +89,8 @@ class DataIngestion :
     def split_data_as_train_test_split(self,dataframe:pd.DataFrame):
         try:
             print("dataframe shape " , dataframe.shape)
-            train_set , test_set = train_test_split(
-                dataframe,
-                test_size=self.data_ingestion_config.train_test_split_ratio,
-                random_state=42
-            )
+            train_set, test_set = train_test_split( dataframe, test_size=self.data_ingestion_config.train_test_split_ratio, 
+                                                   random_state=42, stratify=dataframe[TARGET_COLUMN] )
 
             dir_path  = os.path.dirname(self.data_ingestion_config.train_file_path)
             os.makedirs(dir_path,exist_ok=True)

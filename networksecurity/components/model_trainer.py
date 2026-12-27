@@ -19,8 +19,6 @@ import mlflow
 
 
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import r2_score
-from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import (
     AdaBoostClassifier,
@@ -38,17 +36,38 @@ class ModelTrainer:
             self.data_transformation_artifact=data_transformation_artifact
         except Exception as e:
             raise NetworkSecurityException(e,sys)
-    def track_mlflow(self,best_model,classification_metric):
+    def track_mlflow(
+        self,
+        best_model,
+        classification_metric,
+        cv_f1_macro
+    ):
+
         with mlflow.start_run():
-            f1_score = classification_metric.f1_score
-            precision_score = classification_metric.precision_score
-            recall_score = classification_metric.recall_score
+            mlflow.log_metric(
+                "cv_f1_macro",
+                float(cv_f1_macro)
+            )
 
-            mlflow.log_metric('f1_score',f1_score)
-            mlflow.log_metric('precision_score',precision_score)
-            mlflow.log_metric('recall_score',recall_score)
-            mlflow.sklearn.log_model(best_model,'model')
+            mlflow.log_metric(
+                "test_f1_macro",
+                classification_metric.f1_score
+            )
 
+            mlflow.log_metric(
+                "test_precision_macro",
+                classification_metric.precision_score
+            )
+
+            mlflow.log_metric(
+                "test_recall_macro",
+                classification_metric.recall_score
+            )
+
+            mlflow.sklearn.log_model(
+                best_model,
+                "model"
+            )
 
 
     def train_model(self, x_train, y_train, x_test, y_test):
@@ -82,24 +101,26 @@ class ModelTrainer:
                 }
             }
 
-            # Evaluate all models
+            # Evaluate models using cross-validation
             model_report = evaluate_models(
                 X_train=x_train,
                 y_train=y_train,
-                X_test=x_test,
-                y_test=y_test,
                 models=models,
                 param=params
             )
 
-            # Find best model
-            best_model_score = max(model_report.values())
-
-            best_model_name = list(model_report.keys())[
-                list(model_report.values()).index(best_model_score)
-            ]
+            # Select the model with the highest CV Macro F1-score
+            best_model_name, best_cv_f1_score = max(
+                model_report.items(),
+                key=lambda item: item[1]
+            )
 
             best_model = models[best_model_name]
+
+            logging.info(
+                f"Best Model: {best_model_name}, "
+                f"Cross Validation Macro F1: {best_cv_f1_score:.4f}"
+            )
 
             # Predictions
             y_train_pred = best_model.predict(x_train)
@@ -117,35 +138,26 @@ class ModelTrainer:
             )
 
             # MLflow tracking
-            self.track_mlflow(
-                best_model,
-                classification_test_metric
-            )
-
+            self.track_mlflow(best_model, classification_test_metric, best_cv_f1_score)
             # Load preprocessor
             preprocessor = load_object(
                 file_path=self.data_transformation_artifact.transformed_object_file_path
             )
-
             # Create model directory
             model_dir_path = os.path.dirname(
                 self.model_trainer_config.trained_model_file_path
             )
-
             os.makedirs(model_dir_path, exist_ok=True)
-
             # Create Network Model
             network_model = NetworkModel(
                 preprocessor=preprocessor,
                 model=best_model
             )
-
             # Save trained model
             save_object(
                 self.model_trainer_config.trained_model_file_path,
                 obj=network_model
             )
-
             # Save model for model pusher
             save_object(
                 "final_model/model.pkl",

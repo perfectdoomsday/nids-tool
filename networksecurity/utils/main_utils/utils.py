@@ -1,6 +1,6 @@
 from networksecurity.exception.exception import NetworkSecurityException
 from networksecurity.logging.logger import logging
-from sklearn.model_selection import GridSearchCV
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.metrics import r2_score
 import yaml
 import dill 
@@ -87,33 +87,74 @@ def load_numpy_array_data(file_path: str) -> np.array:
     
 
 
-def evaluate_models(X_train, y_train,X_test,y_test,models,param):
+def evaluate_models(X_train, y_train, models, param):
     try:
         report = {}
 
-        for i in range(len(list(models))):
-            model = list(models.values())[i]
-            para=param[list(models.keys())[i]]
+        # Determine the smallest class size
+        _, class_counts = np.unique(y_train, return_counts=True)
 
-            gs = GridSearchCV(model,para,cv=3)
-            gs.fit(X_train,y_train)
+        if len(class_counts) < 2:
+            raise ValueError(
+                "Classification requires at least two target classes."
+            )
 
-            model.set_params(**gs.best_params_)
-            model.fit(X_train,y_train)
+        min_class_count = int(class_counts.min())
 
-            #model.fit(X_train, y_train)  # Train model
+        # Use up to 3 stratified folds
+        n_splits = min(3, min_class_count)
 
-            y_train_pred = model.predict(X_train)
+        if n_splits < 2:
+            raise ValueError(
+                "Each class must have at least two samples "
+                "for stratified cross-validation."
+            )
 
-            y_test_pred = model.predict(X_test)
+        # Stratified cross-validation
+        cv_strategy = StratifiedKFold(
+            n_splits=n_splits,
+            shuffle=True,
+            random_state=42
+        )
 
-            train_model_score = r2_score(y_train, y_train_pred)
+        for model_name, model in models.items():
 
-            test_model_score = r2_score(y_test, y_test_pred)
+            logging.info(f"Training model: {model_name}")
 
-            report[list(models.keys())[i]] = test_model_score
+            grid_search = GridSearchCV(
+                estimator=model,
+                param_grid=param.get(model_name, {}),
+                scoring="f1_macro",
+                cv=cv_strategy,
+                n_jobs=-1,
+                refit=True,
+                error_score="raise"
+            )
+
+            # Hyperparameter tuning using training data only
+            grid_search.fit(X_train, y_train)
+
+            # Get best estimator and its cross-validation score
+            best_model = grid_search.best_estimator_
+            best_score = grid_search.best_score_
+
+            # Update original model dictionary
+            models[model_name] = best_model
+
+            report[model_name] = float(best_score)
+
+            logging.info(
+                f"Model: {model_name}, "
+                f"Best CV Macro F1: {best_score:.4f}, "
+                f"Best Parameters: {grid_search.best_params_}"
+            )
 
         return report
 
     except Exception as e:
-        raise NetworkSecurityException(e,sys)
+        raise NetworkSecurityException(e, sys)
+
+# refit=True is already the default in GridSearchCV, but we explicitly specify it here. 
+# It ensures that the best estimator is fitted again on the complete training partition.
+
+# The function no longer needs X_test or y_test. This is intentional: the test set must remain untouched until final evaluation.
